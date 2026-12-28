@@ -403,19 +403,20 @@ export class ProfilePage {
     </ion-content>
   `,
   imports: [
-    IonContent,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonItem,
-    IonLabel,
-    IonToggle
-  ]
+  IonContent,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardContent,
+  IonItem,
+  IonLabel,
+  IonToggle
+]
 })
+
 export class SettingsPage {
 
   darkMode = false;
@@ -427,11 +428,16 @@ export class SettingsPage {
 
   toggleDarkMode(enabled: boolean) {
     this.darkMode = enabled;
+
     localStorage.setItem('darkMode', String(enabled));
+
     this.applyTheme();
   }
 
   applyTheme() {
-    document.documentElement.classList.toggle('dark', this.darkMode);
+    document.documentElement.classList.toggle(
+      'ion-palette-dark',
+      this.darkMode
+    );
   }
 }
