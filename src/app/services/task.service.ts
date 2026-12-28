@@ -1,6 +1,6 @@
 
 import { Injectable, signal } from '@angular/core';
-import { Task } from '../models/task.model';
+import { Task, TaskPriority } from '../models/task.model';
 
 @Injectable({
   providedIn: 'root'
@@ -10,23 +10,54 @@ export class TaskService {
   tasks = signal<Task[]>([]);
 
   loadTasks() {
-    const data = localStorage.getItem('tasks');
+    try {
+      const data = localStorage.getItem('tasks');
 
-    if (data) {
-      this.tasks.set(JSON.parse(data));
+      if (data) {
+        const savedTasks: Task[] = JSON.parse(data);
+
+        if (Array.isArray(savedTasks)) {
+          this.tasks.set(
+            savedTasks.map(task => ({
+              ...task,
+              description: task.description ?? '',
+              dueDate: task.dueDate ?? '',
+              priority: task.priority ?? 'Medium'
+            }))
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Error loading tasks:', error);
+      this.tasks.set([]);
     }
   }
 
   saveTasks() {
-    localStorage.setItem('tasks', JSON.stringify(this.tasks()));
+    try {
+      localStorage.setItem(
+        'tasks',
+        JSON.stringify(this.tasks())
+      );
+    } catch (error) {
+      console.error('Error saving tasks:', error);
+    }
   }
 
-  addTask(title: string, subject: string) {
-
+  addTask(
+    title: string,
+    subject: string,
+    description: string,
+    dueDate: string,
+    priority: TaskPriority
+  ) {
     const newTask: Task = {
       id: Date.now(),
-      title: title,
-      subject: subject,
+      title,
+      subject,
+      description,
+      dueDate,
+      priority,
       completed: false,
       updatedAt: Date.now()
     };
@@ -37,7 +68,6 @@ export class TaskService {
   }
 
   deleteTask(id: number) {
-
     this.tasks.update(oldTasks =>
       oldTasks.filter(task => task.id !== id)
     );
@@ -46,11 +76,14 @@ export class TaskService {
   }
 
   toggleTask(id: number) {
-
     this.tasks.update(oldTasks =>
       oldTasks.map(task =>
         task.id === id
-          ? { ...task, completed: !task.completed }
+          ? {
+              ...task,
+              completed: !task.completed,
+              updatedAt: Date.now()
+            }
           : task
       )
     );
@@ -58,12 +91,16 @@ export class TaskService {
     this.saveTasks();
   }
 
-  editTask(id: number, title: string) {
-
+  updateTask(id: number, changes: Partial<Task>) {
     this.tasks.update(oldTasks =>
       oldTasks.map(task =>
         task.id === id
-          ? { ...task, title: title, updatedAt: Date.now() }
+          ? {
+              ...task,
+              ...changes,
+              id: task.id,
+              updatedAt: Date.now()
+            }
           : task
       )
     );

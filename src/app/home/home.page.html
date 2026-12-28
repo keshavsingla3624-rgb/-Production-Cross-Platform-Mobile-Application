@@ -1,3 +1,4 @@
+
 <ion-header>
   <ion-toolbar color="primary">
     <ion-title>Student Task Manager</ion-title>
@@ -6,30 +7,62 @@
 
 <ion-content class="ion-padding">
 
+  <!-- Welcome Section -->
+  <div class="welcome-section">
+    <h1>Welcome Back!</h1>
+    <p>Manage your studies and complete your tasks.</p>
+  </div>
+
+  <!-- Dashboard -->
   <ion-card>
     <ion-card-header>
       <ion-card-title>My Dashboard</ion-card-title>
     </ion-card-header>
 
     <ion-card-content>
-      <h2>Total Tasks: {{ totalCount }}</h2>
-      <h2>Completed: {{ completedCount }}</h2>
-      <h2>Pending: {{ totalCount - completedCount }}</h2>
+      <ion-list>
+        <ion-item>
+          <ion-label>Total Tasks</ion-label>
+          <ion-badge color="primary">{{ totalTasks }}</ion-badge>
+        </ion-item>
+
+        <ion-item>
+          <ion-label>Completed Tasks</ion-label>
+          <ion-badge color="success">{{ completedTasks }}</ion-badge>
+        </ion-item>
+
+        <ion-item>
+          <ion-label>Pending Tasks</ion-label>
+          <ion-badge color="warning">{{ pendingTasks }}</ion-badge>
+        </ion-item>
+
+        <ion-item>
+          <ion-label>Overdue Tasks</ion-label>
+          <ion-badge color="danger">{{ overdueTasks }}</ion-badge>
+        </ion-item>
+      </ion-list>
+
+      <h3>Overall Progress</h3>
+
+      <ion-progress-bar [value]="progressPercentage">
+      </ion-progress-bar>
+
+      <p>{{ (progressPercentage * 100).toFixed(0) }}% Completed</p>
     </ion-card-content>
   </ion-card>
 
+  <!-- Add Task -->
   <ion-card>
     <ion-card-header>
       <ion-card-title>Add New Task</ion-card-title>
     </ion-card-header>
 
     <ion-card-content>
-
       <ion-item>
         <ion-input
-          label="Task Name"
+          label="Task Title"
           labelPlacement="floating"
-          placeholder="Enter task name"
+          placeholder="Enter task title"
           [(ngModel)]="newTitle">
         </ion-input>
       </ion-item>
@@ -38,73 +71,201 @@
         <ion-input
           label="Subject"
           labelPlacement="floating"
-          placeholder="Enter subject"
+          placeholder="Enter subject name"
           [(ngModel)]="newSubject">
         </ion-input>
       </ion-item>
 
-      <ion-button expand="block" (click)="addTask()">
+      <ion-item>
+        <ion-textarea
+          label="Description"
+          labelPlacement="floating"
+          placeholder="Enter task details"
+          autoGrow="true"
+          rows="4"
+          [(ngModel)]="newDescription">
+        </ion-textarea>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Due Date</ion-label>
+        <ion-input
+          type="date"
+          [(ngModel)]="newDueDate">
+        </ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-select
+          label="Priority"
+          labelPlacement="floating"
+          [(ngModel)]="newPriority">
+
+          <ion-select-option value="Low">Low</ion-select-option>
+          <ion-select-option value="Medium">Medium</ion-select-option>
+          <ion-select-option value="High">High</ion-select-option>
+
+        </ion-select>
+      </ion-item>
+
+      <ion-button
+        expand="block"
+        class="ion-margin-top"
+        (click)="addTask()">
         Add Task
       </ion-button>
-
     </ion-card-content>
   </ion-card>
 
-  <h2>My Tasks</h2>
+  <!-- Task List -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>My Tasks</ion-card-title>
+    </ion-card-header>
 
-  <ion-list>
+    <ion-card-content>
+      <ion-searchbar
+        placeholder="Search tasks..."
+        [(ngModel)]="searchText">
+      </ion-searchbar>
 
-    @for (task of taskService.tasks(); track task.id) {
+      <ion-segment [(ngModel)]="filter">
+        <ion-segment-button value="All">
+          <ion-label>All</ion-label>
+        </ion-segment-button>
 
-      <ion-card>
+        <ion-segment-button value="Pending">
+          <ion-label>Pending</ion-label>
+        </ion-segment-button>
 
-        <ion-card-content>
+        <ion-segment-button value="Completed">
+          <ion-label>Completed</ion-label>
+        </ion-segment-button>
+      </ion-segment>
 
-          <h2>{{ task.title }}</h2>
+      @for (task of filteredTasks; track task.id) {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>{{ task.title }}</ion-card-title>
 
-          <p>Subject: {{ task.subject }}</p>
+            <ion-badge [color]="task.completed ? 'success' : 'warning'">
+              {{ task.completed ? 'Completed' : 'Pending' }}
+            </ion-badge>
+          </ion-card-header>
 
-          @if (task.completed) {
-            <ion-badge color="success">Completed</ion-badge>
-          } @else {
-            <ion-badge color="warning">Pending</ion-badge>
-          }
+          <ion-card-content>
+            <p><strong>Subject:</strong> {{ task.subject }}</p>
 
-          <ion-button
-            size="small"
-            color="success"
-            (click)="completeTask(task.id)">
-            {{ task.completed ? 'Undo' : 'Complete' }}
-          </ion-button>
+            @if (task.description) {
+              <p><strong>Description:</strong> {{ task.description }}</p>
+            }
 
-          <ion-button
-            size="small"
-            color="primary"
-            (click)="editTask(task.id, task.title)">
-            Edit
-          </ion-button>
+            @if (task.dueDate) {
+              <p><strong>Due Date:</strong> {{ task.dueDate }}</p>
+            }
 
-          <ion-button
-            size="small"
-            color="danger"
-            (click)="deleteTask(task.id)">
-            Delete
-          </ion-button>
+            <p><strong>Priority:</strong> {{ task.priority ?? 'Medium' }}</p>
 
-        </ion-card-content>
+            <ion-item lines="none">
+              <ion-checkbox
+                [checked]="task.completed"
+                (ionChange)="toggleTask(task.id)">
+                Mark as completed
+              </ion-checkbox>
+            </ion-item>
 
-      </ion-card>
+            <ion-button
+              size="small"
+              color="primary"
+              (click)="startEdit(task)">
+              Edit
+            </ion-button>
 
-    } @empty {
+            <ion-button
+              size="small"
+              color="danger"
+              (click)="deleteTask(task.id)">
+              Delete
+            </ion-button>
 
-      <ion-card>
-        <ion-card-content>
-          No tasks available. Add your first task!
-        </ion-card-content>
-      </ion-card>
+            <!-- Edit Task -->
+            @if (editingTaskId === task.id) {
+              <div class="edit-section">
+                <h3>Edit Task</h3>
 
-    }
+                <ion-item>
+                  <ion-input
+                    label="Task Title"
+                    labelPlacement="floating"
+                    [(ngModel)]="editTitle">
+                  </ion-input>
+                </ion-item>
 
-  </ion-list>
+                <ion-item>
+                  <ion-input
+                    label="Subject"
+                    labelPlacement="floating"
+                    [(ngModel)]="editSubject">
+                  </ion-input>
+                </ion-item>
+
+                <ion-item>
+                  <ion-textarea
+                    label="Description"
+                    labelPlacement="floating"
+                    placeholder="Update task details"
+                    autoGrow="true"
+                    rows="4"
+                    [(ngModel)]="editDescription">
+                  </ion-textarea>
+                </ion-item>
+
+                <ion-item>
+                  <ion-label position="stacked">Due Date</ion-label>
+                  <ion-input
+                    type="date"
+                    [(ngModel)]="editDueDate">
+                  </ion-input>
+                </ion-item>
+
+                <ion-item>
+                  <ion-select
+                    label="Priority"
+                    labelPlacement="floating"
+                    [(ngModel)]="editPriority">
+
+                    <ion-select-option value="Low">Low</ion-select-option>
+                    <ion-select-option value="Medium">Medium</ion-select-option>
+                    <ion-select-option value="High">High</ion-select-option>
+
+                  </ion-select>
+                </ion-item>
+
+                <ion-button
+                  expand="block"
+                  color="success"
+                  (click)="saveEdit()">
+                  Save Changes
+                </ion-button>
+
+                <ion-button
+                  expand="block"
+                  color="medium"
+                  fill="outline"
+                  (click)="cancelEdit()">
+                  Cancel
+                </ion-button>
+              </div>
+            }
+          </ion-card-content>
+        </ion-card>
+      } @empty {
+        <div class="ion-text-center ion-padding">
+          <h3>No Tasks Found</h3>
+          <p>Add a new task or change your search filter.</p>
+        </div>
+      }
+    </ion-card-content>
+  </ion-card>
 
 </ion-content>
